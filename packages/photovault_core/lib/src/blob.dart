@@ -21,7 +21,8 @@ const defaultChunkSize = 256 * 1024;
 const _maxChunk = 8 * 1024 * 1024;
 const _finalBit = 0x80000000;
 
-final _aes = AesGcm.with256bits();
+// A getter, so the platform's `Cryptography.instance` is always the one used.
+AesGcm get _aes => AesGcm.with256bits();
 final _random = Random.secure();
 
 /// The data is damaged, truncated or was sealed with another key.
@@ -79,6 +80,12 @@ Future<Uint8List> unseal(List<int> key, Uint8List sealed, String aad) async {
   }
 }
 
+/// A hash sink that works outside Dart implements this, so a large file is not
+/// read faster than it can be hashed.
+abstract interface class AwaitableSink {
+  Future<void> get ready;
+}
+
 /// What a file contains, measured over its plain bytes.
 typedef Digest = ({String sha256, int size});
 
@@ -88,6 +95,7 @@ Future<Digest> digestFile(File file) async {
   await for (final part in file.openRead()) {
     sink.add(part);
     size += part.length;
+    if (sink case final AwaitableSink s) await s.ready;
   }
   sink.close();
   return (sha256: base64Encode((await sink.hash()).bytes), size: size);
@@ -272,6 +280,7 @@ Future<BlobMeta> readBlob(
         throw const CorruptData('authentication failed');
       }
       hash.add(plain);
+      if (hash case final AwaitableSink s) await s.ready;
       size += plain.length;
       await onData?.call(plain);
       index++;

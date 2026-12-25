@@ -1,3 +1,4 @@
+import CommonCrypto
 import CryptoKit
 import Flutter
 import LocalAuthentication
@@ -9,6 +10,7 @@ import UniformTypeIdentifiers
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let bridge = VaultBridge()
+  private let crypto = CryptoBridge()
 
   override func application(
     _ application: UIApplication,
@@ -21,6 +23,7 @@ import UniformTypeIdentifiers
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     bridge.register(engineBridge.applicationRegistrar.messenger())
+    crypto.register(engineBridge.applicationRegistrar.messenger())
   }
 
   /// Keeps the vault out of iCloud and computer backups.
@@ -33,6 +36,86 @@ import UniformTypeIdentifiers
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try? vault.setResourceValues(values)
+  }
+}
+
+/// SHA-256, PBKDF2 and HKDF for the vault, all from CryptoKit and CommonCrypto.
+/// AES-GCM goes through cryptography_flutter, which uses CryptoKit.
+final class CryptoBridge {
+  private var hashes: [Int: SHA256] = [:]
+  private var lastHash = 0
+
+  func register(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "app.photovault/crypto", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        self?.handle(call, result)
+      }
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    func bytes(_ name: String) -> Data? { (args[name] as? FlutterStandardTypedData)?.data }
+    func reply(_ data: Data) { result(FlutterStandardTypedData(bytes: data)) }
+    let failed = FlutterError(code: "crypto", message: "\(call.method) failed", details: nil)
+
+    switch call.method {
+    case "sha256":
+      guard let data = bytes("data") else { return result(failed) }
+      reply(Data(SHA256.hash(data: data)))
+    case "hashStart":
+      lastHash += 1
+      hashes[lastHash] = SHA256()
+      result(lastHash)
+    case "hashUpdate":
+      guard let id = args["id"] as? Int, hashes[id] != nil, let data = bytes("data")
+      else { return result(failed) }
+      hashes[id]?.update(data: data)
+      result(nil)
+    case "hashFinish":
+      guard let id = args["id"] as? Int, let hash = hashes.removeValue(forKey: id)
+      else { return result(failed) }
+      reply(Data(hash.finalize()))
+    case "hkdf":
+      guard let key = bytes("key"), let salt = bytes("salt"), let info = bytes("info"),
+        let length = args["length"] as? Int
+      else { return result(failed) }
+      let derived = HKDF<SHA256>.deriveKey(
+        inputKeyMaterial: SymmetricKey(data: key), salt: salt, info: info,
+        outputByteCount: length)
+      reply(derived.withUnsafeBytes { Data($0) })
+    case "pbkdf2":
+      guard let password = bytes("password"), let salt = bytes("salt"),
+        let iterations = args["iterations"] as? Int, let length = args["length"] as? Int
+      else { return result(failed) }
+      // Slow on purpose, so not on the main thread.
+      DispatchQueue.global(qos: .userInitiated).async {
+        let key = Self.pbkdf2(password, salt, iterations, length)
+        DispatchQueue.main.async {
+          if let key = key { reply(key) } else { result(failed) }
+        }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private static func pbkdf2(_ password: Data, _ salt: Data, _ iterations: Int, _ length: Int)
+    -> Data?
+  {
+    // HMAC pads its key with zeros, so one zero byte is the empty password.
+    let secret = password.isEmpty ? Data([0]) : password
+    var out = [UInt8](repeating: 0, count: length)
+    let status = secret.withUnsafeBytes { key in
+      salt.withUnsafeBytes { salted in
+        CCKeyDerivationPBKDF(
+          CCPBKDFAlgorithm(kCCPBKDF2),
+          key.bindMemory(to: CChar.self).baseAddress, key.count,
+          salted.bindMemory(to: UInt8.self).baseAddress, salted.count,
+          CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(iterations),
+          &out, length)
+      }
+    }
+    return status == Int32(kCCSuccess) ? Data(out) : nil
   }
 }
 

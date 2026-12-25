@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photovault_core/photovault_core.dart';
 
 import '../features/home/thumbnail.dart';
+import 'os_crypto.dart';
 import 'platform.dart';
 
 class Env {
@@ -28,7 +29,18 @@ class Env {
   final Runner run;
 }
 
-Future<R> isolateRunner<R>(Future<R> Function() job) => Isolate.run(job);
+Future<R> isolateRunner<R>(Future<R> Function() job) =>
+    Isolate.run(_withOsCryptography(RootIsolateToken.instance!, job));
+
+// A new isolate starts with the Dart implementations and no platform channels.
+Future<R> Function() _withOsCryptography<R>(
+  RootIsolateToken token,
+  Future<R> Function() job,
+) => () {
+  BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+  useOsCryptography();
+  return job();
+};
 
 final envProvider = Provider<Env>((_) => throw UnimplementedError());
 

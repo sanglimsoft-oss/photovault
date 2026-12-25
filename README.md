@@ -39,8 +39,12 @@ the vault.** Keep a backup.
   from the index are listed again. Unreadable files are never removed.
 - The vault is excluded from OS backup.
 
-Primitives come from the [`cryptography`](https://pub.dev/packages/cryptography)
-package. This app has not had an independent security review.
+On iOS and Android the app runs these with the system's own implementations:
+AES-GCM through [`cryptography_flutter`](https://pub.dev/packages/cryptography_flutter),
+and SHA-256, PBKDF2 and HKDF through the app's native code (`lib/data/os_crypto.dart`).
+The core package uses the [`cryptography`](https://pub.dev/packages/cryptography)
+interfaces, so its own tests run the Dart implementations. This app has not had
+an independent security review.
 
 ## Structure
 
@@ -56,6 +60,7 @@ package. This app has not had an independent security review.
 flutter pub get
 flutter run
 flutter test
+flutter test integration_test   # on a device: OS and Dart crypto agree
 (cd packages/photovault_core && dart test)
 ```
 
