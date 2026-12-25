@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// The longest PIN a field accepts.
+const maxPinDigits = 32;
+
 class PinField extends StatelessWidget {
   const PinField({
     super.key,
@@ -9,6 +12,7 @@ class PinField extends StatelessWidget {
     this.errorText,
     this.autofocus = false,
     this.onSubmitted,
+    this.showKeyboard = true,
   });
 
   final TextEditingController controller;
@@ -17,6 +21,9 @@ class PinField extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
 
+  /// False where the screen has its own keypad.
+  final bool showKeyboard;
+
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
@@ -24,10 +31,10 @@ class PinField extends StatelessWidget {
     obscureText: true,
     enableSuggestions: false,
     autocorrect: false,
-    keyboardType: TextInputType.number,
+    keyboardType: showKeyboard ? TextInputType.number : TextInputType.none,
     inputFormatters: [
       FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(32),
+      LengthLimitingTextInputFormatter(maxPinDigits),
     ],
     decoration: InputDecoration(
       labelText: label,

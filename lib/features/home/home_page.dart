@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photovault_core/photovault_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/tr.dart';
@@ -232,11 +233,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ],
                   ),
                   IconButton(
-                    tooltip: context.tr('Lock', '잠그기'),
-                    icon: const Icon(Icons.lock_outline),
-                    onPressed: _session.lock,
-                  ),
-                  IconButton(
                     tooltip: context.tr('Settings', '설정'),
                     icon: const Icon(Icons.settings_outlined),
                     onPressed: () => Navigator.push(
@@ -248,12 +244,25 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ],
               ),
-        floatingActionButton: selecting
+        bottomNavigationBar: selecting
             ? null
-            : FloatingActionButton(
-                tooltip: context.tr('Add', '가져오기'),
-                onPressed: _add,
-                child: const Icon(Icons.add),
+            : ActionDock(
+                action: ActionDot(
+                  icon: Icons.add,
+                  tooltip: context.tr('Add', '가져오기'),
+                  onPressed: _add,
+                ),
+                title: context.tr('Add photos or videos', '사진·동영상 가져오기'),
+                caption: context.tr(
+                  'Items: ${vault.length}',
+                  '항목 ${vault.length}개',
+                ),
+                onTap: _add,
+                trailing: IconButton(
+                  tooltip: context.tr('Lock', '잠그기'),
+                  icon: const Icon(Icons.lock_outline),
+                  onPressed: _session.lock,
+                ),
               ),
         body: SafeArea(
           child: Column(
@@ -276,7 +285,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: SlGap.s),
                 child: Row(
                   spacing: 8,
                   children: [
@@ -317,12 +326,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       )
                     : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(4, 4, 4, 88),
+                        padding: const EdgeInsets.all(SlGap.s),
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
                               maxCrossAxisExtent: 128,
-                              mainAxisSpacing: 4,
-                              crossAxisSpacing: 4,
+                              mainAxisSpacing: SlGap.xs,
+                              crossAxisSpacing: SlGap.xs,
                             ),
                         itemCount: items.length,
                         itemBuilder: (context, i) {
@@ -342,21 +351,24 @@ class _HomePageState extends ConsumerState<HomePage> {
                                             ViewerPage(ids: ids, first: i),
                                       ),
                                     ),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Thumbnail(vault: vault, item: item),
-                                  if (_selected.contains(item.id))
-                                    ColoredBox(
-                                      color: scheme.primary.withValues(
-                                        alpha: 0.4,
+                              child: ClipRRect(
+                                borderRadius: slCorners,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Thumbnail(vault: vault, item: item),
+                                    if (_selected.contains(item.id))
+                                      ColoredBox(
+                                        color: scheme.primary.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                        child: Icon(
+                                          Icons.check_circle,
+                                          color: scheme.onPrimary,
+                                        ),
                                       ),
-                                      child: Icon(
-                                        Icons.check_circle,
-                                        color: scheme.onPrimary,
-                                      ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           );

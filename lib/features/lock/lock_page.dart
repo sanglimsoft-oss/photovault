@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/tr.dart';
@@ -63,41 +64,88 @@ class _LockPageState extends ConsumerState<LockPage> {
     }
   }
 
+  /// The keypad types into the same field a hardware keyboard does.
+  void _type(String digit) {
+    if (_pin.text.length < maxPinDigits) _pin.text += digit;
+  }
+
+  void _erase() {
+    final text = _pin.text;
+    if (text.isNotEmpty) _pin.text = text.substring(0, text.length - 1);
+  }
+
+  Widget _key(String digit) =>
+      TextButton(onPressed: () => _type(digit), child: Text(digit));
+
   @override
   Widget build(BuildContext context) => Scaffold(
+    bottomNavigationBar: ref.read(sessionProvider.notifier).biometricsEnabled
+        ? ActionDock(
+            action: ActionDot(
+              icon: Icons.fingerprint,
+              tooltip: context.tr('Use biometrics', '생체 인증 사용'),
+              onPressed: _biometrics,
+            ),
+            title: context.tr('Use biometrics', '생체 인증 사용'),
+            onTap: _biometrics,
+          )
+        : null,
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Icon(Icons.lock_outline, size: 48),
-              const SizedBox(height: 16),
-              Text(
-                context.tr(AppInfo.nameEn, AppInfo.nameKo),
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              PinField(
-                controller: _pin,
-                label: 'PIN',
-                errorText: _error,
-                autofocus: true,
-                onSubmitted: (_) => _unlock(),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _working ? null : _unlock,
-                child: Text(context.tr('Unlock', '열기')),
-              ),
-              if (ref.read(sessionProvider.notifier).biometricsEnabled)
-                TextButton.icon(
-                  onPressed: _biometrics,
-                  icon: const Icon(Icons.fingerprint),
-                  label: Text(context.tr('Use biometrics', '생체 인증 사용')),
+          padding: const EdgeInsets.all(SlGap.l),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Column(
+              children: [
+                const Icon(Icons.lock_outline, size: 40),
+                const SizedBox(height: SlGap.s),
+                Text(
+                  context.tr(AppInfo.nameEn, AppInfo.nameKo),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              if (_working) const LinearProgressIndicator(),
-            ],
+                const SizedBox(height: SlGap.m),
+                PinField(
+                  controller: _pin,
+                  label: 'PIN',
+                  errorText: _error,
+                  autofocus: true,
+                  showKeyboard: false,
+                  onSubmitted: (_) => _unlock(),
+                ),
+                const SizedBox(height: SlGap.s),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _working ? null : _unlock,
+                    child: Text(context.tr('Unlock', '열기')),
+                  ),
+                ),
+                if (_working) const LinearProgressIndicator(),
+                const SizedBox(height: SlGap.s),
+                for (final row in const ['123', '456', '789'])
+                  Row(
+                    children: [
+                      for (final digit in row.split(''))
+                        Expanded(child: _key(digit)),
+                    ],
+                  ),
+                Row(
+                  children: [
+                    const Spacer(),
+                    Expanded(child: _key('0')),
+                    Expanded(
+                      child: IconButton(
+                        tooltip: context.tr('Erase', '지우기'),
+                        icon: const Icon(Icons.backspace_outlined),
+                        onPressed: _erase,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

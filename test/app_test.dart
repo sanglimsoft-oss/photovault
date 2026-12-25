@@ -8,6 +8,7 @@ import 'package:photovault/app.dart';
 import 'package:photovault/data/platform.dart';
 import 'package:photovault/data/session.dart';
 import 'package:photovault_core/photovault_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 class FakePlatform implements NativePlatform {
   @override
@@ -93,17 +94,17 @@ void main() {
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
       await settle(tester);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(ActionDock), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await settle(tester);
       expect(tester.takeException(), isNull);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await settle(tester);
 
       await tester.tap(find.byIcon(Icons.lock_outline));
       await settle(tester);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(ActionDock), findsNothing);
 
       await tester.enterText(find.byType(TextField), '000000');
       await tester.ensureVisible(find.byType(FilledButton));
@@ -118,7 +119,7 @@ void main() {
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
       await settle(tester);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(ActionDock), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
