@@ -44,9 +44,14 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   // File access needs real time, outside the fake clock.
-  Future<void> settle(WidgetTester tester) async {
+  // Pass [until] to wait for a widget; a busy machine needs more rounds.
+  Future<void> settle(WidgetTester tester, {Finder? until}) async {
     // Each step of a chain of file operations needs one round.
-    for (var i = 0; i < 60; i++) {
+    for (
+      var i = 0;
+      i < 60 || (i < 2000 && until?.evaluate().isEmpty == true);
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
@@ -93,7 +98,7 @@ void main() {
       await tester.pump();
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
-      await settle(tester);
+      await settle(tester, until: find.byType(ActionDock));
       expect(find.byType(ActionDock), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -109,16 +114,16 @@ void main() {
       await tester.enterText(find.byType(TextField), '000000');
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
-      await settle(tester);
-      expect(
-        find.text(language == 'ko' ? 'PIN이 맞지 않습니다.' : 'Wrong PIN.'),
-        findsOneWidget,
+      final wrong = find.text(
+        language == 'ko' ? 'PIN이 맞지 않습니다.' : 'Wrong PIN.',
       );
+      await settle(tester, until: wrong);
+      expect(wrong, findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '123456');
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.tap(find.byType(FilledButton));
-      await settle(tester);
+      await settle(tester, until: find.byType(ActionDock));
       expect(find.byType(ActionDock), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
