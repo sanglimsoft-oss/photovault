@@ -66,6 +66,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save pictures you choose to share out of the vault. 금고에서 내보내는 사진을 저장할 때 사용합니다.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To delete originals you have added to the vault, after checking the copy. 금고에 넣은 원본을 대조한 뒤 삭제할 때만 사용합니다.</string>
 	<key>NSFaceIDUsageDescription</key>
