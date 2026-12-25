@@ -1,10 +1,14 @@
-# SanglimSoft: Photo Vault
+# Photo Vault
 
 Keep photos and videos encrypted on your own device, behind a PIN you choose.
 No account, no server, no ads, no analytics. English and Korean.
 
 **If you forget the PIN, nothing can be recovered. Uninstalling the app deletes
 the vault.** Keep a backup.
+
+| Photos | Lock | Settings |
+|---|---|---|
+| <img src="docs/home.png" width="240" alt="Grid of photos in the vault"> | <img src="docs/lock.png" width="240" alt="PIN keypad"> | <img src="docs/settings.png" width="240" alt="PIN and backup settings"> |
 
 ## Features
 
