@@ -51,6 +51,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       }
     });
     return MaterialApp(
+      builder: (context, child) => GestureDetector(
+        // 빈 곳을 누르면 키보드를 닫는다.
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigator,
       onGenerateTitle: (c) => c.tr(AppInfo.nameEn, AppInfo.nameKo),
