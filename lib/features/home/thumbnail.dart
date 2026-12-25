@@ -23,6 +23,20 @@ Future<Uint8List?> makeThumbnail(Uint8List encoded) async {
   }
 }
 
+/// Decrypted thumbnails of one open vault, so that scrolling back does not
+/// decrypt them again. The least recently used are dropped first.
+final _caches = Expando<Map<String, Uint8List>>();
+const _cacheSize = 200;
+
+/// Drops the decrypted pictures kept in memory. Call when the vault locks.
+void forgetThumbnails(Vault vault) {
+  _caches[vault]?.clear();
+  _caches[vault] = null;
+  PaintingBinding.instance.imageCache
+    ..clear()
+    ..clearLiveImages();
+}
+
 class Thumbnail extends StatefulWidget {
   const Thumbnail({super.key, required this.vault, required this.item});
 
@@ -34,7 +48,17 @@ class Thumbnail extends StatefulWidget {
 }
 
 class _ThumbnailState extends State<Thumbnail> {
-  late final Future<Uint8List?> _bytes = _load();
+  late final Map<String, Uint8List> _cache = _caches[widget.vault] ??= {};
+  late final Uint8List? _cached = _remember(_cache.remove(widget.item.id));
+  late final Future<Uint8List?>? _bytes = _cached == null
+      ? _load().then(_remember)
+      : null;
+
+  Uint8List? _remember(Uint8List? bytes) {
+    if (bytes == null) return null;
+    if (_cache.length >= _cacheSize) _cache.remove(_cache.keys.first);
+    return _cache[widget.item.id] = bytes;
+  }
 
   Future<Uint8List?> _load() async {
     final saved = await widget.vault.thumbnail(widget.item.id);
@@ -53,6 +77,7 @@ class _ThumbnailState extends State<Thumbnail> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
+    initialData: _cached,
     future: _bytes,
     builder: (context, snapshot) {
       final bytes = snapshot.data;

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photovault_core/photovault_core.dart';
 
+import '../features/home/thumbnail.dart';
 import 'platform.dart';
 
 class Env {
@@ -199,6 +200,7 @@ class Session extends Notifier<SessionState> {
   void lock() {
     if (_busy > 0 || state.stage != Stage.open) return;
     _key = null;
+    forgetThumbnails(state.vault!);
     state = const SessionState(Stage.locked);
     final temp = _env.tempDir;
     if (temp.existsSync()) temp.deleteSync(recursive: true);
