@@ -56,6 +56,10 @@ Future<void> importMedia(
     if (report == null || !context.mounted) return;
     final lines = [
       korean ? '${report.added.length}개 가져옴' : '${report.added.length} added',
+      if (report.duplicates > 0)
+        korean
+            ? '중복 ${report.duplicates}개는 건너뜀'
+            : '${report.duplicates} already in the vault, skipped',
       if (report.cancelled)
         korean
             ? '취소했습니다. 원본은 지우지 않았습니다.'

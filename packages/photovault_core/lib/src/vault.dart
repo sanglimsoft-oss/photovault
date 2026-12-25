@@ -45,6 +45,9 @@ class ImportReport {
   final List<String> added = [];
   final List<String> failed = [];
 
+  /// Sources not added because the vault already holds the same bytes.
+  int duplicates = 0;
+
   /// Originals that were asked for and are gone.
   int deleted = 0;
 
@@ -304,6 +307,12 @@ class Vault {
         );
         await debugAfterWrite?.call(part);
         final meta = await _run(_verifyJob(_key, id, part.path, plain.path));
+        if (await _holds(meta, plain.path)) {
+          await part.delete();
+          report.duplicates++;
+          verified.add((ref: source.ref, sha256: meta.sha256, size: meta.size));
+          continue;
+        }
         await part.rename(blobFile(id).path);
         final item = VaultItem.fromMeta(id, meta, folder: folder);
         _index.items[id] = item;
@@ -326,7 +335,8 @@ class Vault {
       }
     }
     onProgress?.call(
-        report.added.length + report.failed.length, sources.length);
+        report.added.length + report.duplicates + report.failed.length,
+        sources.length);
     // Throws when the index cannot be written: then nothing is deleted.
     await _store.save(_index);
     if (deleteOriginals != null && !report.cancelled && verified.isNotEmpty) {
@@ -336,8 +346,26 @@ class Vault {
         report.deleted = 0;
       }
     }
-    report.kept = report.added.length - report.deleted;
+    report.kept = report.added.length + report.duplicates - report.deleted;
     return report;
+  }
+
+  /// Whether an item with the same bytes exists and its copy still reads back.
+  /// A damaged copy does not count, so the source is imported again.
+  Future<bool> _holds(BlobMeta meta, String source) async {
+    final same = [
+      for (final item in _index.items.values)
+        if (item.sha256 == meta.sha256 && item.size == meta.size) item.id,
+    ];
+    for (final id in same) {
+      try {
+        await _run(_verifyJob(_key, id, blobFile(id).path, source));
+        return true;
+      } on Exception {
+        // Try the next one.
+      }
+    }
+    return false;
   }
 
   /// Writes the plain file to [target], only if all of it checks out.

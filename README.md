@@ -12,7 +12,8 @@ the vault.** Keep a backup.
 
 ## Features
 
-- Add photos and videos with the system picker, with progress and cancel.
+- Add photos and videos with the system picker, with progress and cancel. Files
+  already in the vault are skipped.
 - Optionally delete originals, only after the encrypted copy has been read back
   and compared, only if the original still has that content, and only through
   the system's confirmation window.
